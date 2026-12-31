@@ -1,5 +1,19 @@
 import { test, expect } from "@playwright/test";
 
+// Menjawab atas nama Gemini dan App Check, lalu mencatat isi setiap permintaan ke Gemini.
+async function mockGemini(page, respond) {
+  const requests = [];
+  await page.route("https://www.google.com/recaptcha/**", route => route.abort());
+  await page.route("https://content-firebaseappcheck.googleapis.com/**", route => route.fulfill({ json: { token: "test", ttl: "300s" } }));
+  await page.route("https://firebasevertexai.googleapis.com/**", route => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill(respond(requests.length));
+  });
+  return requests;
+}
+
+const geminiReply = text => ({ json: { candidates: [{ content: { role: "model", parts: [{ text }] }, finishReason: "STOP" }] } });
+
 test("day/night rotates the celestial orbit and preserves the selected theme", async ({ page }) => {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -24,6 +38,7 @@ test("day/night rotates the celestial orbit and preserves the selected theme", a
 });
 
 test("tasks, schedule, assistant and demo navigation remain usable", async ({ page }) => {
+  await mockGemini(page, () => geminiReply("Kerjakan proposal dulu."));
   await page.goto("/");
   await page.getByRole("button", { name: "Jelajahi Demo" }).click();
   await expect(page.getByRole("heading", { name: "Your focus, at a glance." })).toBeVisible();
@@ -50,6 +65,50 @@ test("tasks, schedule, assistant and demo navigation remain usable", async ({ pa
   await page.getByRole("button", { name: "Kirim", exact: true }).click();
   await expect(page.locator(".message")).toHaveCount(3);
   await expect(page.getByLabel("Pesan untuk Priorify AI")).toHaveValue("");
+});
+
+test("assistant sends the user's data and history to Gemini and recovers from a failure", async ({ page }) => {
+  const requests = await mockGemini(page, count => count === 2 ? { status: 429, json: { error: { message: "quota" } } } : geminiReply(`Jawaban ${count}`));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Jelajahi Demo" }).click();
+  await page.getByRole("button", { name: "Assistant", exact: true }).click();
+  const input = page.getByLabel("Pesan untuk Priorify AI");
+  const messages = page.locator(".message p");
+  const greeting = await messages.first().innerText();
+
+  await input.fill("Mana yang dulu?");
+  await input.press("Enter");
+  await expect(messages).toHaveText([greeting, "Mana yang dulu?", "Jawaban 1"]);
+  const system = requests[0].systemInstruction.parts[0].text;
+  expect(system).toContain("Proposal Tugas Besar AI");
+  expect(system).toContain("19:00 - 21:00");
+
+  await input.fill("Lalu apa?");
+  await input.press("Enter");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(messages).toHaveText([greeting, "Mana yang dulu?", "Jawaban 1"]);
+  await expect(input).toHaveValue("Lalu apa?");
+
+  await input.press("Enter");
+  await expect(messages).toHaveText([greeting, "Mana yang dulu?", "Jawaban 1", "Lalu apa?", "Jawaban 3"]);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(requests[2].contents.map(({ role, parts }) => [role, parts[0].text])).toEqual([["user", "Mana yang dulu?"], ["model", "Jawaban 1"], ["user", "Lalu apa?"]]);
+});
+
+test("assistant gives up after 30 seconds when App Check never answers", async ({ page }) => {
+  await page.clock.install();
+  await mockGemini(page, () => geminiReply("tidak terpakai"));
+  const appCheckCalled = new Promise(resolve => page.route("https://content-firebaseappcheck.googleapis.com/**", () => resolve()));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Jelajahi Demo" }).click();
+  await page.getByRole("button", { name: "Assistant", exact: true }).click();
+  await page.getByLabel("Pesan untuk Priorify AI").fill("Halo");
+  await page.getByRole("button", { name: "Kirim", exact: true }).click();
+  await appCheckCalled;
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.clock.fastForward(30000);
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByLabel("Pesan untuk Priorify AI")).toHaveValue("Halo");
 });
 
 test("settings persist and reduced motion disables decorative animation", async ({ page }) => {
