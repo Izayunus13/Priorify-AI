@@ -77,7 +77,9 @@ export function generateSchedule(priorityTasks, slots) {
         course: selectedTask.course,
         duration: usedTime,
         reason:
-          selectedTask.daysLeft <= 3
+          new Date(selectedTask.deadline) < new Date()
+            ? "Tugas ini sudah lewat deadline, sehingga perlu segera diselesaikan."
+            : selectedTask.daysLeft <= 3
             ? "Deadline tugas sudah dekat, sehingga perlu dikerjakan lebih awal."
             : "Tugas ini tetap perlu dicicil agar tidak menumpuk menjelang deadline.",
       });

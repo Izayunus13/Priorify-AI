@@ -1,9 +1,16 @@
+// Deadline contoh dihitung dari hari ini agar demo tidak pernah terlihat terlambat.
+function deadlineIn(days, time) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return `${date.toLocaleDateString("sv-SE")}T${time}`; // sv-SE menulis tanggal sebagai YYYY-MM-DD
+}
+
 export const initialTasks = [
   {
     id: 1,
     title: "Proposal Tugas Besar AI",
     course: "Kecerdasan Buatan",
-    deadline: "2026-06-20T23:59",
+    deadline: deadlineIn(2, "23:59"),
     estimate: 4,
     difficulty: "Sulit",
     importance: "Tinggi",
@@ -14,7 +21,7 @@ export const initialTasks = [
     id: 2,
     title: "PPT Presentasi Priorify AI",
     course: "Kecerdasan Buatan",
-    deadline: "2026-06-22T20:00",
+    deadline: deadlineIn(4, "20:00"),
     estimate: 2,
     difficulty: "Sedang",
     importance: "Tinggi",
@@ -25,7 +32,7 @@ export const initialTasks = [
     id: 3,
     title: "Revisi Laporan Jaringan Komputer",
     course: "Jaringan Komputer",
-    deadline: "2026-06-25T23:59",
+    deadline: deadlineIn(8, "23:59"),
     estimate: 3,
     difficulty: "Sedang",
     importance: "Sedang",

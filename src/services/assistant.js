@@ -18,26 +18,29 @@ const ai = getAI(app, {
   useLimitedUseAppCheckTokens: true,
 });
 
-const INSTRUCTIONS = `Kamu adalah Priorify AI, asisten belajar untuk mahasiswa.
-- Jawab dalam bahasa yang dipakai pengguna: singkat, ramah, dan konkret.
-- Pakai hanya data di bawah. Jangan mengarang tugas, deadline, atau jadwal; kalau datanya tidak ada, katakan.
-- Aplikasi sudah mengurutkan tugas dari yang paling prioritas. Ikuti urutan itu dan jelaskan alasannya.
-- Kalau tugas yang kamu bahas sudah lewat deadline, sebutkan itu dengan jelas.
-- Kalau diminta memecah tugas, buat langkah yang khusus untuk tugas itu dari judul, mata kuliah, dan catatannya, dengan perkiraan waktu yang totalnya sesuai estimasi.
-- Kamu tidak bisa mengubah data. Tugas baru ditambah di halaman Tugas, status diubah di Dashboard, dan waktu kosong diisi di halaman Jadwal.
-- Tulis teks polos tanpa Markdown.`;
+// Berbahasa Inggris karena dengan instruksi Indonesia, pertanyaan Inggris ikut dijawab dalam bahasa Indonesia.
+const INSTRUCTIONS = `You are Priorify AI, a study assistant for university students.
+- Be short, friendly and concrete.
+- Use only the data below. Never invent tasks, deadlines or schedules; if something is not in the data, say so.
+- The app has already sorted the tasks by priority. Follow that order and explain why.
+- If a task you discuss is past its deadline, say so clearly.
+- When asked to break down a task, give steps specific to that task, based on its title, course and notes, with time estimates that add up to its estimate.
+- You cannot change data. When the user wants to, point them to the right page: new tasks on Tugas, task status on Dashboard, free time on Jadwal.
+- Write plain text without Markdown.`;
 
 export async function getAssistantReply(question, previousMessages, priorityTasks, generatedSchedule) {
   const now = new Date().toLocaleString("id-ID", { dateStyle: "full", timeStyle: "short" });
   const model = getGenerativeModel(ai, {
     // Jatah gratis Flash-Lite 500 permintaan per hari; model Gemini lain yang dicek hanya 20.
     model: "gemini-3.5-flash-lite",
-    generationConfig: { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } },
+    generationConfig: { thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM } }, // LOW sering salah bahasa
     systemInstruction: `${INSTRUCTIONS}
 
-Sekarang: ${now}
-Tugas (estimate dalam jam; daysLeft negatif berarti lewat deadline): ${JSON.stringify(priorityTasks)}
-Jadwal belajar otomatis (duration dalam jam): ${JSON.stringify(generatedSchedule)}`,
+Now: ${now}
+Tasks (estimate in hours; negative daysLeft means past the deadline): ${JSON.stringify(priorityTasks)}
+Automatic study schedule (duration in hours): ${JSON.stringify(generatedSchedule)}
+
+Reply in the language of the user's latest message, greetings and list items included, even when earlier messages or the data use another language. Translate notes, labels and reasons from the data; keep only task and course titles as written.`,
   });
   const chat = model.startChat({
     history: previousMessages.map(({ role, text }) => ({
