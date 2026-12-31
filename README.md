@@ -1,48 +1,53 @@
-# Priorify-AI
+# Priorify AI
 
-Aplikasi perencana tugas akademik berbasis React dan Vite dengan antarmuka futuristis cyberpunk.
+A study planner for students with too many deadlines. It ranks your tasks, builds a weekly study schedule from your free time, and answers questions about both with Google Gemini.
 
-## Fitur
+**[Try the live demo](https://priorify-ai-nu.vercel.app)**: click "Jelajahi Demo", no account needed. The interface is in Indonesian. The assistant answers in the language you write in.
 
-- Prioritas tugas berdasarkan deadline, kesulitan, kepentingan, estimasi waktu, dan status.
-- Penyusunan jadwal belajar berdasarkan waktu kosong.
-- AI Assistant dengan Google Gemini yang menjawab dari data tugas dan jadwal pengguna.
-- Light/dark mode dengan rotasi matahari dan bulan, ornamen 3D, serta pengaturan animasi.
-- Penyimpanan tugas, jadwal, dan preferensi tampilan di localStorage.
-- Login Google melalui Firebase dan akses demo lokal.
+![Priorify dashboard with task counts, an insight panel and the top priorities](docs/screenshot.jpg)
 
-## Jalankan secara lokal
+## Features
+
+- **Priority score** from deadline, difficulty, importance, effort and status.
+- **Study schedule** that fits the most urgent tasks into your free time slots.
+- **AI assistant** that knows your tasks and schedule, and can break a big task into small steps.
+- **Light and dark themes**, with a setting to turn animations off.
+- **Google sign-in**, or a demo mode without an account.
+
+## How it is built
+
+React 19, Vite 8, Firebase Authentication, Firebase AI Logic (Gemini) and Playwright.
+
+- **Plain code does the ranking, Gemini does the talking.** Scores and schedules come from [`priorityCalculator.js`](src/utils/priorityCalculator.js) and [`scheduleGenerator.js`](src/utils/scheduleGenerator.js). The model receives the results and explains them.
+- **No secret keys in the browser.** The app calls Gemini through Firebase AI Logic, and App Check rejects requests that do not come from this site.
+- **The chat handles failure.** It stops waiting after 30 seconds and lets the user try again.
+- **Nine Playwright tests** cover the main flow, date handling, Gemini errors and timeouts, and layouts at 360, 768 and 1440 px. Gemini is mocked in the tests.
+
+## Run it locally
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Buka alamat lokal yang ditampilkan Vite, biasanya http://localhost:5173.
-
-## AI Assistant
-
-Chat memanggil Gemini lewat Firebase AI Logic (`src/services/assistant.js`), jadi tidak ada server atau kunci rahasia di repo ini. App Check menolak permintaan yang bukan dari situs Priorify. Setiap pertanyaan mengirim daftar tugas dan jadwal ke Gemini; di paket gratis, Google dapat memakai data itu untuk mengembangkan produknya.
-
-Penyiapan sekali di Firebase Console:
-
-1. **AI Services > AI Logic > Get started**, lalu pilih **Gemini Developer API**.
-2. Buat kunci reCAPTCHA Enterprise tipe Web untuk domain situs (jangan tambahkan `localhost`), daftarkan di **Security > App Check > Apps**, lalu isi `RECAPTCHA_SITE_KEY`.
-3. Untuk `npm run dev`, isi `VITE_APPCHECK_DEBUG_TOKEN` di `.env.local` dengan UUID acak, lalu daftarkan UUID yang sama di **App Check > Apps > Manage debug tokens**. Token ini rahasia, jangan di-commit.
-
-## Build
+Everything except the AI chat works right away. The chat needs its own Firebase project, see below.
 
 ```sh
+npm run lint
 npm run build
-npm run preview
-```
-
-## Pengujian browser
-
-```sh
 npm run test:e2e
 ```
 
-Pengujian menggunakan Microsoft Edge yang terpasang di Windows. Pada sistem lain, instal Chromium untuk Playwright terlebih dahulu dengan `npx playwright install chromium`.
+The tests use Microsoft Edge on Windows. On other systems, run `npx playwright install chromium` first.
 
-Login simulasi hanya untuk demo. Konfigurasi Firebase berada di `src/services/firebase.js`; Google Sign-in perlu diaktifkan dan domain aplikasi perlu terdaftar di Firebase Authentication.
+## Set up the AI assistant
+
+1. Create a Firebase project and put its config in `src/services/firebase.js`. For Google sign-in, enable Google in Firebase Authentication and add your domain.
+2. In the Firebase console, open **AI Services > AI Logic > Get started** and choose **Gemini Developer API**.
+3. Create a reCAPTCHA Enterprise key (type Web) for your domain, without `localhost`. Register it in **Security > App Check > Apps** and set `RECAPTCHA_SITE_KEY` in `src/services/assistant.js`.
+4. For local development, set `VITE_APPCHECK_DEBUG_TOKEN` in `.env.local` to a random UUID and add the same UUID in **App Check > Apps > Manage debug tokens**. Keep this token private and never commit it.
+
+## Limits
+
+- Tasks and schedules are saved in the browser only, so they do not sync between devices.
+- Each question sends the task list and schedule to Gemini. On the free tier, Google may use that data to improve its products.
