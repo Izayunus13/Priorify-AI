@@ -10,11 +10,11 @@ const importancePoint = {
   Tinggi: 30,
 };
 
+// Selisih tanggal kalender, bukan kelipatan 24 jam: nanti malam = 0, besok = 1.
 export function getDaysLeft(deadline) {
-  const now = new Date();
-  const end = new Date(deadline);
-  const diff = end - now;
-  return Math.ceil(diff / (1000 * 60 * 60 * 24));
+  const today = new Date().setHours(0, 0, 0, 0);
+  const dueDay = new Date(deadline).setHours(0, 0, 0, 0);
+  return Math.round((dueDay - today) / (1000 * 60 * 60 * 24));
 }
 
 function getUrgencyPoint(daysLeft) {

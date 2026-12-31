@@ -67,6 +67,32 @@ test("tasks, schedule, assistant and demo navigation remain usable", async ({ pa
   await expect(page.getByLabel("Pesan untuk Priorify AI")).toHaveValue("");
 });
 
+test("sample tasks stay ahead of today and deadlines are counted in calendar days", async ({ page }) => {
+  const openDashboard = async () => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Jelajahi Demo" }).click();
+    await expect(page.getByRole("row").filter({ hasText: "Proposal Tugas Besar AI" })).toContainText("2 hari lagi");
+    await expect(page.getByText("Terlambat")).toHaveCount(0);
+  };
+  await page.clock.setFixedTime("2030-12-30T10:00:00");
+  await openDashboard();
+  await page.clock.setFixedTime("2031-06-01T10:00:00");
+  await openDashboard();
+
+  await page.evaluate(() => {
+    const task = (id, title, deadline) => ({ id, title, course: "Uji", deadline, estimate: 1, difficulty: "Sedang", importance: "Sedang", status: "Belum dikerjakan", notes: "" });
+    localStorage.setItem("priorify_tasks", JSON.stringify([task(1, "Tugas semalam", "2031-05-31T23:59"), task(2, "Tugas nanti malam", "2031-06-01T23:59"), task(3, "Tugas dini hari", "2031-06-02T00:30")]));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Jelajahi Demo" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Tugas semalam" })).toContainText("Terlambat");
+  await expect(page.getByRole("row").filter({ hasText: "Tugas nanti malam" })).toContainText("Hari ini");
+  await expect(page.getByRole("row").filter({ hasText: "Tugas dini hari" })).toContainText("Besok");
+  await page.getByRole("button", { name: "Jadwal", exact: true }).click();
+  await expect(page.getByText("Tugas ini sudah lewat deadline")).toHaveCount(1);
+  await expect(page.getByText("Deadline tugas sudah dekat")).toHaveCount(2);
+});
+
 test("assistant sends the user's data and history to Gemini and recovers from a failure", async ({ page }) => {
   const requests = await mockGemini(page, count => count === 2 ? { status: 429, json: { error: { message: "quota" } } } : geminiReply(`Jawaban ${count}`));
   await page.goto("/");

@@ -88,7 +88,8 @@ function App() {
   ]);
 
   useEffect(() => {
-    saveData("priorify_tasks", tasks);
+    // Contoh yang belum diubah tidak disimpan, supaya deadline-nya dihitung ulang saat dibuka lagi.
+    if (tasks !== initialTasks) saveData("priorify_tasks", tasks);
   }, [tasks]);
 
   useEffect(() => {
