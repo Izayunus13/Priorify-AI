@@ -16,7 +16,7 @@ import { initialTasks, initialSlots } from "./data/initialData";
 import { loadData, saveData, clearStorageData } from "./utils/storage";
 import { sortTasksByPriority } from "./utils/priorityCalculator";
 import { generateSchedule } from "./utils/scheduleGenerator";
-import { getAIInsight, getAssistantReply } from "./services/aiService";
+import { getAIInsight } from "./services/aiService";
 
 function App() {
   const [page, setPage] = useState("landing");
@@ -77,6 +77,8 @@ function App() {
   });
 
   const [chatInput, setChatInput] = useState("");
+  const [chatError, setChatError] = useState("");
+  const [isReplying, setIsReplying] = useState(false);
 
   const [chat, setChat] = useState([
     {
@@ -230,30 +232,36 @@ async function handleLogout() {
     alert("Data prototype berhasil direset.");
   }
 
-  function handleChatSubmit(event) {
+  async function handleChatSubmit(event) {
     event.preventDefault();
 
-    if (!chatInput.trim()) return;
+    const question = chatInput.trim();
+    if (!question || isReplying) return;
 
-    const reply = getAssistantReply(
-      chatInput,
-      priorityTasks,
-      generatedSchedule
-    );
-
-    setChat([
-      ...chat,
-      {
-        role: "user",
-        text: chatInput,
-      },
-      {
-        role: "ai",
-        text: reply,
-      },
-    ]);
-
+    const chatWithQuestion = [...chat, { role: "user", text: question }];
+    setChat(chatWithQuestion);
     setChatInput("");
+    setChatError("");
+    setIsReplying(true);
+
+    try {
+      // Dimuat saat pertama dipakai agar SDK AI dan reCAPTCHA tidak membebani halaman lain.
+      const { getAssistantReply } = await import("./services/assistant");
+      const reply = await getAssistantReply(
+        question,
+        chat.slice(1), // tanpa sapaan pembuka: riwayat Gemini harus diawali pengguna
+        priorityTasks,
+        generatedSchedule
+      );
+      setChat([...chatWithQuestion, { role: "ai", text: reply }]);
+    } catch (error) {
+      console.error("Priorify AI gagal menjawab:", error);
+      setChat(chat);
+      setChatInput(question);
+      setChatError("Priorify AI belum bisa menjawab. Pertanyaanmu masih ada di kolom pesan, coba kirim lagi nanti.");
+    } finally {
+      setIsReplying(false);
+    }
   }
 
   return (
@@ -322,6 +330,8 @@ async function handleLogout() {
             chatInput={chatInput}
             setChatInput={setChatInput}
             onChatSubmit={handleChatSubmit}
+            chatError={chatError}
+            isReplying={isReplying}
           />
         )}
 

@@ -295,6 +295,10 @@ table { width: 100%; border-collapse: collapse; }
 .message.ai::before { content: "✦ PRIORIFY"; display: block; color: var(--accent); font-size: 8px; letter-spacing: 1.5px; margin-bottom: 8px; }
 .message.user { margin-left: auto; background: linear-gradient(110deg, #126779, #445087); color: #f1faff; border-bottom-right-radius: 2px; }
 .chat-form { display: flex; gap: 12px; padding: 18px; border-top: 1px solid var(--border); }
+.chat-error { margin: 0; padding: 12px 20px; border-top: 1px solid var(--border); color: #bd2848; font-size: 12px; }
+[data-theme="dark"] .chat-error { color: #ff9bb0; }
+.chat-privacy { margin: 14px 0 0; font-size: 11px; line-height: 1.6; }
+.chat-form button:disabled, .suggestion-grid button:disabled { opacity: .5; pointer-events: none; }
 .suggestion-grid { display: flex; gap: 10px; margin-top: 17px; flex-wrap: wrap; }
 .suggestion-grid button { border: 1px solid var(--border-strong); background: var(--surface); color: var(--muted); padding: 10px 15px; font-size: 11px; border-radius: 7px; }
 .suggestion-grid button:hover { color: var(--accent); background: var(--accent-tint); transform: translateY(-2px); }
